@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جدول المباريات</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 10px;
+            background: transparent;
+            color: white;
+            font-family: Tahoma, Arial, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+        .card {
+            width: 100%;
+            height: 94vh;
+            background: rgba(15, 32, 39, 0.96);
+            border: 2px solid #4facfe;
+            border-radius: 20px;
+            padding: 15px 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+        .title {
+            text-align: center;
+            color: #ffd700;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+        .matches-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-left: 5px;
+        }
+        .matches-list::-webkit-scrollbar { width: 6px; }
+        .matches-list::-webkit-scrollbar-thumb { background: #4facfe; border-radius: 4px; }
+        .match-row {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(79, 172, 254, 0.25);
+            border-radius: 12px;
+            padding: 12px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .team {
+            width: 36%;
+            font-size: 16px;
+            font-weight: bold;
+            color: #f1faee;
+        }
+        .team.home { text-align: right; }
+        .team.away { text-align: left; }
+        .center-info {
+            width: 28%;
+            text-align: center;
+        }
+        .time-badge {
+            background: #1d3557;
+            color: #4facfe;
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 15px;
+            display: inline-block;
+        }
+        .live-badge {
+            background: #e63946;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            display: inline-block;
+        }
+        .league-name {
+            font-size: 11px;
+            color: #a8dadc;
+            margin-top: 4px;
+        }
+        .loading {
+            text-align: center;
+            color: #a8dadc;
+            font-size: 18px;
+            margin-top: 50px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="title">⚽ جدول مباريات اليوم - مركز البارد للخدمات</div>
+        <div class="matches-list" id="list">
+            <div class="loading">جاري تحميل مباريات اليوم...</div>
+        </div>
+    </div>
+
+    <script>
+        const teamsAr = {
+            "Liverpool": "ليفربول", "Man City": "مانشستر سيتي", "Man United": "مانشستر يونايتد",
+            "Arsenal": "أرسنال", "Chelsea": "تشيلسي", "Tottenham": "توتنهام", "Spurs": "توتنهام",
+            "Newcastle": "نيوكاسل", "Aston Villa": "أستون فيلا", "West Ham": "وست هام",
+            "Brighton": "برايتون", "Everton": "إيفرتون", "Fulham": "فولهام", "Brentford": "برينتفورد",
+            "Wolves": "وولفرهامبتون", "Crystal Palace": "كريستال بالاس", "Bournemouth": "بورنموث",
+            "Nottm Forest": "نوتينغهام فورست", "Leicester": "ليستر سيتي", "Leeds": "ليدز يونايتد",
+            "Southampton": "ساوثهامبتون", "Ipswich": "إيبسويتش تاون", "Sunderland": "سندرلاند", "Hull": "هال سيتي",
+            "Real Madrid": "ريال مدريد", "Barcelona": "برشلونة", "Atletico Madrid": "أتلتيكو مدريد", "Atlético Madrid": "أتلتيكو مدريد",
+            "Sevilla": "إشبيلية", "Real Betis": "ريال بيتيس", "Real Sociedad": "ريال سوسيداد",
+            "Villarreal": "فياريال", "Athletic Club": "أتلتيك بلباو", "Valencia": "فالنسيا", "Girona": "جيرونا",
+            "Juventus": "يوفنتوس", "Inter": "إنتر ميلان", "AC Milan": "إيه سي ميلان", "Milan": "إيه سي ميلان",
+            "Napoli": "نابولي", "Roma": "روما", "Lazio": "لاتسيو", "Atalanta": "أتالانتا", "Fiorentina": "فيورنتينا",
+            "Bayern Munich": "بايرن ميونخ", "Dortmund": "بوروسيا دورتموند", "Leverkusen": "باير ليفركوزن", "RB Leipzig": "لايبزيغ",
+            "PSG": "باريس سان جيرمان", "Paris SG": "باريس سان جيرمان", "Marseille": "مارسيليا", "Lyon": "ليون", "Monaco": "موناكو", "Lille": "ليل", "Brest": "بريست",
+            "Al Hilal": "الهلال", "Al Nassr": "النصر", "Al Ittihad": "الاتحاد", "Al Ahli": "الأهلي", "Al Shabab": "الشباب",
+            "Galatasaray": "غلطة سراي", "Fenerbahce": "فنربخشة", "Besiktas": "بشكتاش",
+            "Al Ahly": "الأهلي المصري", "Zamalek": "الزمالك", "Pyramids": "بيراميدز"
+        };
+
+        function translateTeam(name) {
+            return teamsAr[name] || name;
+        }
+
+        const leagues = [
+            { id: 'eng.1', name: 'الدوري الإنجليزي الممتاز' },
+            { id: 'esp.1', name: 'الدوري الإسباني' },
+            { id: 'ita.1', name: 'الدوري الإيطالي' },
+            { id: 'ger.1', name: 'الدوري الألماني' },
+            { id: 'fra.1', name: 'الدوري الفرنسي' },
+            { id: 'uefa.champions', name: 'دوري أبطال أوروبا' },
+            { id: 'uefa.europa', name: 'الدوري الأوروبي' },
+            { id: 'ksa.1', name: 'دوري روشن السعودي' },
+            { id: 'tur.1', name: 'الدوري التركي' },
+            { id: 'egy.1', name: 'الدوري المصري' },
+            { id: 'fifa.worldq.afc', name: 'تصفيات كأس العالم - آسيا' },
+            { id: 'caf.nations', name: 'كأس أمم أفريقيا' }
+        ];
+
+        async function loadMatches() {
+            const listEl = document.getElementById('list');
+            let allMatches = [];
+
+            const requests = leagues.map(async (lg) => {
+                try {
+                    const url = 'https://site.api.' + 'espn.com' + '/apis/site/v2/sports/soccer/' + lg.id + '/scoreboard';
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    if (data.events) {
+                        data.events.forEach(ev => {
+                            const comp = ev.competitions[0];
+                            const home = comp.competitors.find(c => c.homeAway === 'home');
+                            const away = comp.competitors.find(c => c.homeAway === 'away');
+                            const dateObj = new Date(ev.date);
+                            const timeStr = dateObj.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+                            const dayStr = dateObj.toLocaleDateString('ar-LB', { weekday: 'short', day: 'numeric', month: 'numeric' });
+                            
+                            allMatches.push({
+                                league: lg.name,
+                                homeName: translateTeam(home.team.shortDisplayName),
+                                awayName: translateTeam(away.team.shortDisplayName),
+                                homeScore: home.score,
+                                awayScore: away.score,
+                                state: ev.status.type.state,
+                                time: timeStr,
+                                day: dayStr,
+                                timestamp: dateObj.getTime()
+                            });
+                        });
+                    }
+                } catch (e) {}
+            });
+
+            await Promise.all(requests);
+
+            if (allMatches.length === 0) {
+                listEl.innerHTML = '<div class="loading">لا توجد مباريات مجدولة حالياً</div>';
+                return;
+            }
+
+            allMatches.sort((a, b) => {
+                if (a.state === 'in' && b.state !== 'in') return -1;
+                if (a.state !== 'in' && b.state === 'in') return 1;
+                return a.timestamp - b.timestamp;
+            });
+
+            const upcoming = allMatches.filter(m => m.state !== 'post');
+            const finalList = upcoming.length > 0 ? upcoming : allMatches;
+
+            let html = '';
+            finalList.forEach(m => {
+                let badge = '';
+                if (m.state === 'in') {
+                    badge = `<div class="live-badge">مباشر ${m.homeScore} - ${m.awayScore}</div>`;
+                } else if (m.state === 'post') {
+                    badge = `<div class="time-badge" style="color:#aaa;">انتهت (${m.homeScore} - ${m.awayScore})</div>`;
+                } else {
+                    badge = `<div class="time-badge">${m.time} <span style="font-size:11px; color:#ffd700;">(${m.day})</span></div>`;
+                }
+
+                html += `
+                    <div class="match-row">
+                        <div class="team home">${m.homeName}</div>
+                        <div class="center-info">
+                            ${badge}
+                            <div class="league-name">${m.league}</div>
+                        </div>
+                        <div class="team away">${m.awayName}</div>
+                    </div>
+                `;
+            });
+            listEl.innerHTML = html;
+        }
+
+        loadMatches();
+    </script>
+</body>
+</html>
