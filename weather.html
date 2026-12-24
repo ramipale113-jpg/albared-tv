@@ -8,7 +8,7 @@
         body {
             margin: 0;
             padding: 0;
-            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            background: transparent;
             color: white;
             font-family: Tahoma, Arial, sans-serif;
             display: flex;
@@ -27,7 +27,7 @@
         .widget-container {
             width: 85%;
             max-width: 900px;
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(15, 32, 39, 0.95); border: 2px solid #4facfe;
             padding: 30px;
             border-radius: 20px;
             box-shadow: 0 8px 32px rgba(0,0,0,0.3);
@@ -42,7 +42,7 @@
 </head>
 <body>
 
-    <div class="header">أحوال الطقس في منطقتنا - مركز البارد للخدمات</div>
+    
 
     <div class="widget-container">
         <h2 style="margin:0 0 10px 0; color:#ffd700; font-size: 24px;"> مخيم نهر البارد/المحمره</h2>
@@ -51,7 +51,7 @@
         <div id="forecast" style="display: flex; justify-content: center; gap: 8px; flex-wrap: nowrap;"></div>
     </div>
 
-    <div class="footer">اضغط زر الرجوع في الريموت للعودة إلى القائمة الرئيسية</div>
+
 
     <script>
         const apiUrl = 'https://api.' + 'open-meteo.com' + '/v1/forecast?latitude=34.48&longitude=35.95&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto';
